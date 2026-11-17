@@ -25,3 +25,10 @@ gateway.yaml
 # --- stray/generated ---
 listening
 *.rendered.yaml
+.omni/
+.github/
+.cursor/
+.kiro/
+.agents/
+.env.omni
+.omni/collector.json

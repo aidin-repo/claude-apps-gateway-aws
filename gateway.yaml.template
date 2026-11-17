@@ -86,6 +86,10 @@ models:
     label: Claude Fable 5.1
     upstream_model:
       bedrock: us.anthropic.claude-fable-5-1
+  - id: claude-fable-5-2
+    label: Claude Fable 5.2
+    upstream_model:
+      bedrock: us.anthropic.claude-fable-5-2
 
 # Per-group access control (RBAC). The `groups` OIDC scope above is requested specifically so
 # these match. availableModels is enforced server-side (a denied model returns 400) AND is what
@@ -103,7 +107,7 @@ managed:
         # built-in default (Opus 4.7) is not in availableModels and every such request gets a 400.
         enforceAvailableModels: true
         model: claude-opus-5-5
-        availableModels: [claude-opus-5-5, claude-opus-5, claude-opus-4-8, claude-sonnet-5-5, claude-sonnet-5, claude-fable-5, claude-fable-5-1, claude-haiku-5-5, claude-haiku-4-5]
+        availableModels: [claude-opus-5-5, claude-opus-5, claude-opus-4-8, claude-sonnet-5-5, claude-sonnet-5, claude-fable-5, claude-fable-5-1, claude-fable-5-2, claude-haiku-5-5, claude-haiku-4-5]
         # Lets Claude Desktop pass this gateway's policy down to the Claude Code sessions it
         # launches. Only the HIGHEST-priority managed source's value of this key is read, and
         # gateway-delivered settings outrank both MDM and managed-settings.json -- so on a
