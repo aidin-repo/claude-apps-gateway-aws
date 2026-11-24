@@ -60,7 +60,7 @@ cmd_preflight() {
 cmd_app() {
   load_env
   command -v envsubst >/dev/null || die "envsubst not found on PATH (install: brew install gettext / apt install gettext-base)."
-  [ -f phase2-fargate.yaml ] || die "phase2-fargate.yaml not found."
+  [ -f gateway-stack.yaml ] || die "gateway-stack.yaml not found."
   [ -f gateway.yaml.template ] || die "gateway.yaml.template not found."
 
   local ACCOUNT_ID
@@ -72,7 +72,7 @@ cmd_app() {
   # OIDC creds go through as NoEcho parameters. CFN owns the OidcSecret contents —
   # no separate put-secret-value step and no REPLACE_ME state on first CREATE.
   log "1/4 Deploying gateway stack ($GW_STACK)"
-  aws cloudformation deploy --stack-name "$GW_STACK" --template-file phase2-fargate.yaml \
+  aws cloudformation deploy --stack-name "$GW_STACK" --template-file gateway-stack.yaml \
     --parameter-overrides \
       NamePrefix="$NAME_PREFIX" \
       VpcId="$VPC_ID" \

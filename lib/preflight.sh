@@ -23,7 +23,7 @@ preflight_run() {
   done
   _pf_ok "all required env vars set"
 
-  # NAME_PREFIX character/length rules: matches phase2-fargate.yaml AllowedPattern
+  # NAME_PREFIX character/length rules: matches gateway-stack.yaml AllowedPattern
   # (1-19 chars, lowercase alphanumeric + hyphens, no leading/trailing hyphen).
   # Enforced here as well so failures surface locally before a CFN call.
   case "$NAME_PREFIX" in
@@ -125,7 +125,7 @@ preflight_run() {
   fi
   _pf_ok "no stale secret tombstones for ${NAME_PREFIX}/*"
 
-  [ -f phase2-fargate.yaml ] || _pf_die "phase2-fargate.yaml missing — run from the project root."
+  [ -f gateway-stack.yaml ] || _pf_die "gateway-stack.yaml missing — run from the project root."
   [ -f gateway.yaml.template ] || _pf_die "gateway.yaml.template missing — run from the project root."
   _pf_ok "template files present"
 

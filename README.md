@@ -35,7 +35,7 @@ Once you accept that, the rest of the shape is forced: the load balancer has to 
 
 Following a single request makes the diagram concrete. A developer connects the VPN, runs `claude`, and signs in. The CLI opens their browser to your identity provider for SSO; the gateway validates that OIDC login and mints a short-lived bearer token. From then on every `claude` request travels laptop → VPN → internal ALB → gateway. The gateway checks the token, applies your model and spend-cap policy, and only then calls Bedrock using the *gateway's* IAM role. The credential never leaves the gateway; the laptop only ever holds a temporary token.
 
-> **What it costs.** Sitting idle, this runs about **$115/month**: roughly $72 for the Client VPN endpoint (billed per hour, regardless of traffic), $18 for the internal ALB, $15 for RDS `db.t4g.micro`, plus small Fargate and CloudWatch charges. Tear it down between demos to keep spend near zero. Production would add NAT and Multi-AZ RDS on top. There's a full breakdown near the end.
+> **What it costs.** Sitting idle, this runs about **$115/month**: roughly $72 for the Client VPN endpoint (billed per hour, regardless of traffic), $18 for the internal ALB, $15 for RDS `db.t4g.micro`, plus small Fargate and CloudWatch charges. Tear it down between demos to keep spend near zero. If your subnets don't already have outbound access, a NAT gateway adds to this, and production would also add Multi-AZ RDS. There's a full breakdown near the end.
 
 ## How telemetry reaches CloudWatch
 
@@ -71,7 +71,7 @@ The pieces, in order:
 
 You'll need a few things already in place. This template deliberately doesn't create your network or your DNS, it plugs into them.
 
-- An existing **VPC** with **two subnets in different AZs** (the ALB, tasks, and RDS subnet group use them).
+- An existing **VPC** with **two private subnets in different AZs** (the ALB, tasks, and RDS subnet group use them). The tasks get no public IP, so these subnets need outbound access to Okta or your IdP, ECR, S3, Secrets Manager, Bedrock, and CloudWatch. Give them a default route through a NAT gateway, or add VPC endpoints for the AWS services and a path to your IdP. This template doesn't create subnets or a NAT gateway. If your account has VPC Block Public Access turned on, direct outbound traffic through an internet gateway is blocked, so NAT egress is the only option. To change the subnets of an existing deployment, see [Moving a deployed gateway to different subnets](#moving-a-deployed-gateway-to-different-subnets).
 - A **Route 53 private hosted zone** for the gateway hostname. `deploy.sh preflight` refuses public zones by default, because a public zone would leak your internal ALB's private IP to the world's DNS. There's an escape hatch if you truly can't avoid one.
 - An **ACM certificate** covering the gateway hostname. The next section walks through the three ways to get one.
 - **Amazon Bedrock model access** enabled for the Claude models in your region (a one-time console opt-in per model).
@@ -169,6 +169,17 @@ Preflight is strict on purpose. If a check fails on a POC and you know what you'
 
 Keep bypasses per-invocation; don't bake them into `deploy.env`.
 
+### Moving a deployed gateway to different subnets
+
+Changing `SUBNET_A` and `SUBNET_B` on a running stack, for example to move from public to private subnets, fails at the RDS subnet group with "Some of the subnets to be deleted are currently in use". RDS can't change the subnet group of an instance within the same VPC, so the instance has to move to a new subnet first. Use the Multi-AZ route:
+
+1. Take a manual snapshot of the DB instance and wait until it is `available`.
+2. Edit the stack's own DB subnet group (`aws rds modify-db-subnet-group`) so it holds the subnet the instance is in now plus one new subnet in the other AZ. RDS then has to place the standby in the new subnet.
+3. Modify the instance to Multi-AZ, wait until it is `available`, then reboot it with `--force-failover`. The new subnet hosts the primary after about a minute of downtime.
+4. Modify the instance back to single-AZ to drop the old standby.
+5. Set the new subnet IDs in `deploy.env` and run `bash deploy.sh app`. The stack's subnet group now matches the template, and the stack update succeeds.
+
+The new subnets must have outbound access (see [Before you start](#before-you-start)) before step 5, or new tasks can't start.
 ## Setting up a laptop
 
 Two things per machine.
@@ -313,7 +324,7 @@ If you're weighing how to give a team Claude Code on Bedrock without hand-managi
 
 - `deploy.env.example` — copy to `deploy.env` and fill in.
 - `deploy.sh` — the orchestrator (`init | preflight | app | vpn | verify`).
-- `phase2-fargate.yaml` — the gateway CloudFormation stack.
+- `gateway-stack.yaml` — the gateway CloudFormation stack.
 - `client-vpn.yaml` — the Client VPN stack (parallel-stack-safe via `NamePrefix` + `GatewayStackName`).
 - `gateway.yaml.template` — the gateway config; deploy-time values are rendered by `envsubst`, runtime placeholders are resolved by the gateway binary.
 - `Dockerfile` + `entrypoint.sh` — a non-root container that fetches config from S3 and fails hard if the fetch fails.

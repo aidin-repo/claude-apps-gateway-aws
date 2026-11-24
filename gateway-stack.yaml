@@ -547,10 +547,9 @@ Resources:
       HealthCheckGracePeriodSeconds: 300
       NetworkConfiguration:
         AwsvpcConfiguration:
-          # POC: tasks run in the given subnets with a public IP so they can reach ECR/S3/Bedrock
-          # without a NAT gateway. For production, use private subnets + NAT (or VPC endpoints)
-          # and set AssignPublicIp: DISABLED. Inbound is still restricted to the ALB SG.
-          AssignPublicIp: ENABLED
+          # Tasks run in the private subnets given by SubnetA/SubnetB and reach ECR/S3/Bedrock/Okta
+          # through the NAT gateway, so they get no public IP. Inbound is restricted to the ALB SG.
+          AssignPublicIp: DISABLED
           Subnets:
             - !Ref SubnetA
             - !Ref SubnetB
