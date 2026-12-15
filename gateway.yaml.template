@@ -108,6 +108,23 @@ managed:
         enforceAvailableModels: true
         model: claude-opus-5-5
         availableModels: [claude-opus-5-5, claude-opus-5, claude-opus-4-8, claude-sonnet-5-5, claude-sonnet-5, claude-fable-5, claude-fable-5-1, claude-fable-5-2, claude-haiku-5-5, claude-haiku-4-5]
+        # /model picker lineup. Without this the picker shows only Claude Code's built-in rows
+        # plus the current model, so most availableModels entries (Fable, Haiku 5.5) have no row.
+        # replaceBuiltInOptions hides the built-in rows so the picker lists exactly these models.
+        # availableModels above still applies to every row. Needs Claude Code >= 2.1.242.
+        modelPicker:
+          replaceBuiltInOptions: true
+          options:
+            - { model: claude-opus-5-5, label: Opus 5.5, description: Complex work and everyday tasks (default) }
+            - { model: claude-opus-5, label: Opus 5, description: Previous Opus version }
+            - { model: claude-opus-4-8, label: Opus 4.8, description: Legacy Opus }
+            - { model: claude-sonnet-5-5, label: Sonnet 5.5, description: Efficient for simpler tasks }
+            - { model: claude-sonnet-5, label: Sonnet 5, description: Previous Sonnet version }
+            - { model: claude-fable-5-2, label: Fable 5.2, description: Newest Fable }
+            - { model: claude-fable-5-1, label: Fable 5.1, description: Previous Fable version }
+            - { model: claude-fable-5, label: Fable 5, description: Earlier Fable version }
+            - { model: claude-haiku-5-5, label: Haiku 5.5, description: Fastest for quick answers }
+            - { model: claude-haiku-4-5, label: Haiku 4.5, description: Legacy Haiku }
         # Lets Claude Desktop pass this gateway's policy down to the Claude Code sessions it
         # launches. Only the HIGHEST-priority managed source's value of this key is read, and
         # gateway-delivered settings outrank both MDM and managed-settings.json -- so on a
